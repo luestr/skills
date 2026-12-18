@@ -1,0 +1,108 @@
+{
+  "skill_name": "create-baulk-manifest",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We are adding the internal tool ZTool to the Baulk bucket. Inputs are in {inputs}: ztool-release.json, ztool-2.4.1-win64.zip, and ztool-2.4.1-win-arm64.zip. ztool.exe depends on zlib.dll in the same directory at runtime. Create a native manifest following the Baulk master manifest specification and save it to {outputs}/bucket/ztool.json. Cover both 64bit and arm64 with the correct URLs, full checksums, and venv configuration, and put the optional dependency from the release notes into suggest. Do not add cleanup rules. Validate the result when done and summarize it.",
+      "expected_output": "Create {outputs}/bucket/ztool.json as a native Baulk manifest with release metadata, URLs and full hashes for 64bit and arm64, extension=zip, launchers pointing to bin\\ztool.exe, venv using BAULK placeholders, suggest containing git, no force_delete, and passing validation.",
+      "files": [
+        "evals/files/ztool-release.json",
+        "evals/files/ztool-2.4.1-win64.zip",
+        "evals/files/ztool-2.4.1-win-arm64.zip"
+      ],
+      "expectations": [
+        "outputs/bucket/ztool.json exists and is a valid JSON object",
+        "description, version=2.4.1, homepage, license, and notes match ztool-release.json",
+        "architecture contains both 64bit and arm64 with the exact release URLs and no unsupported top-level url/url64 fields",
+        "64bit.hash is the full SHA-256 of ztool-2.4.1-win64.zip in a format accepted by baulk",
+        "arm64.hash is the full SHA-256 of ztool-2.4.1-win-arm64.zip in a format accepted by baulk",
+        "extension is zip",
+        "top-level launchers contains bin\\ztool.exe (or an equivalent forward-slash path), and the DLL-dependent executable is not placed in links",
+        "venv keeps category=ztool, path includes ${BAULK_PKGROOT}\\bin, and env includes ZTOOL_HOME=${BAULK_VFS}\\ztool, all using placeholders",
+        "suggest contains git and the manifest adds no force_delete cleanup rule",
+        "baulk_manifest.py validate reports no ERROR against both architecture archives"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "This Ascend manifest is broken: {inputs}/ascend-broken.json. Release notes and archives are in the same directory: ascend-release.json, ascend-0.9.0-win64.zip, and ascend-0.9.0-win-arm64.zip. Repair it into a manifest conforming to the current Baulk master native specification and save it to {outputs}/bucket/ascend.json. Preserve the correct description, version, homepage, and license; remove invalid fields; per the release notes compute SHA-256 for 64bit and BLAKE3 for arm64; choose links or launchers based on the archive contents; fix venv paths and add notes and the uninstall cleanup rule. Validate against both archives when done and report the results.",
+      "expected_output": "Create the repaired {outputs}/bucket/ascend.json: only native-supported structure remains, 64bit uses SHA-256 and arm64 uses BLAKE3, both hashes match their archives, top-level links exposes bin\\ascend.exe, venv uses placeholders, notes and force_delete are present, and validation against both archives passes.",
+      "files": [
+        "evals/files/ascend-broken.json",
+        "evals/files/ascend-release.json",
+        "evals/files/ascend-0.9.0-win64.zip",
+        "evals/files/ascend-0.9.0-win-arm64.zip"
+      ],
+      "expectations": [
+        "outputs/bucket/ascend.json exists and is a valid JSON object",
+        "preserves the correct description, version=0.9.0, homepage, and license",
+        "removes top-level url64/url.hash and architecture-level uhash and links; architecture.<arch> contains only url/hash",
+        "64bit has the correct URL and a full SHA-256 hash matching ascend-0.9.0-win64.zip",
+        "arm64 has the correct URL and a full BLAKE3 hash matching ascend-0.9.0-win-arm64.zip with a BLAKE3 prefix",
+        "extension is zip",
+        "top-level links exposes bin\\ascend.exe for the standalone executable and does not mistakenly use launchers",
+        "venv path is corrected to include ${BAULK_PKGROOT}\\bin, preserving category=ascend and the ASCEND_CACHE environment variable",
+        "includes notes from the release notes and force_delete is [\"${BAULK_VFS}\\\\.ascend\"]",
+        "baulk_manifest.py validate reports no ERROR against both architecture archives"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I maintain a Baulk bucket on Windows and am adding the nano package. The archive is at {inputs}/nano-8.7.tar.gz. Metadata: description=\"Nano is a small, friendly text editor.\", version=\"8.7\", homepage=\"https://www.nano-editor.org/\", license=\"GPL-3.0-or-later\", download URL=\"https://downloads.example.invalid/nano/8.7/nano-8.7.tar.gz\". Use the Baulk toolchain to inspect the archive and create a native manifest following the Baulk master specification at {outputs}/bucket/nano.json. Also write an operations manual at {outputs}/baulk-commands.md covering all baulk commands, aliases, global options, bucket/profile configuration, and companion tools, explaining how to use them to validate and maintain this manifest and marking which operations modify local state. Validate when done and report.",
+      "expected_output": "Create {outputs}/bucket/nano.json and {outputs}/baulk-commands.md: the manifest correctly recognizes tar.gz, includes the matching hash and link path, and passes validation; the manual covers every baulk command, alias, global option, bucket/profile field, and companion tool, and marks state-changing operations.",
+      "files": [
+        "evals/files/nano-8.7.tar.gz"
+      ],
+      "expectations": [
+        "outputs/bucket/nano.json exists and is a valid JSON object",
+        "the manifest description, version=8.7, homepage, and license match the request",
+        "architecture uses 64bit with the correct URL and a full valid hash that actually matches nano-8.7.tar.gz",
+        "extension is tar (correctly recognizing that tar.gz uses the tar extractor)",
+        "top-level links exposes bin\\nano.exe and does not mistakenly use launchers",
+        "baulk_manifest.py validate --archive reports no ERROR for the manifest",
+        "outputs/baulk-commands.md exists and covers all primary commands: version, help, list, search, info, install, remove, update, upgrade, u, freeze, unfreeze, b3sum, sha256sum, cleancache, bucket, untar, unzip, extract, brand",
+        "the manual covers all aliases: h, i, r/uninstall, l, s, u, e",
+        "the manual covers global options: -h/--help, -v/--version, -V/--verbose, -Q/--quiet, -F/--force, -P/--profile, -A/--user-agent, -k/--insecure, -T/--trace, --https-proxy, --github-proxy, --force-delete",
+        "the manual explains bucket/profile configuration: bucket array, weights, github/git update modes, native/scoop variants, freeze/locale, and bucket list/add/delete",
+        "the manual covers companion tools: wind, baulk-exec, baulk-terminal, baulk-dock, unscrew, baulk-update, and baulk-lnk/baulk-winlnk",
+        "the manual clearly marks commands/options that modify local state (such as install, remove, update, upgrade, bucket changes, freeze/unfreeze, cleancache, and --force-delete/-F) and advises caution"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "This QTool manifest has several problems: {inputs}/qtool-broken.json, with archive {inputs}/qtool-1.2.0-win64.zip. Repair it to the Baulk master native specification and save to {outputs}/bucket/qtool.json: use a baulk-recognized hash prefix and ensure the hash matches the archive; move architecture-level links to the top level and resolve the alias conflict (keep exactly one command name qtool.exe); change venv.path to the placeholder form ${BAULK_PKGROOT}\\bin and keep category=qtool; narrow force_delete to the single package-owned directory ${BAULK_VFS}\\.qtool. Preserve the original description, version, homepage, license, and URL. Validate when done and report.",
+      "expected_output": "Create repaired {outputs}/bucket/qtool.json with a valid matching hash prefix, architecture containing only url/hash, exactly one top-level qtool.exe alias, venv.path using ${BAULK_PKGROOT}\\bin, force_delete limited to ${BAULK_VFS}\\.qtool, extension=zip, and validation against the archive with no ERROR.",
+      "files": [
+        "evals/files/qtool-broken.json",
+        "evals/files/qtool-1.2.0-win64.zip"
+      ],
+      "expectations": [
+        "outputs/bucket/qtool.json exists and is a valid JSON object",
+        "preserves original description, version=1.2.0, homepage, license, and 64bit URL",
+        "architecture.64bit contains only url and hash (architecture-level links removed) and its full hash uses a baulk-recognized prefix matching qtool-1.2.0-win64.zip",
+        "extension is zip",
+        "top-level links exposes exactly one alias qtool.exe (case-insensitive) pointing to bin\\qtool.exe, with no duplicate alias",
+        "venv keeps category=qtool with path (string or single-element array) equal to ${BAULK_PKGROOT}\\bin",
+        "force_delete (string or single-element array) equals ${BAULK_VFS}\\.qtool and does not reference BAULK_ROOT or USERPROFILE",
+        "baulk_manifest.py validate --archive reports no ERROR"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "We are adding the single portable executable ptool. The download is {inputs}/ptool-1.0-win64.exe (the downloaded file name is ptool-1.0-win64.exe). Release metadata: description=\"PTool is a portable single-file utility.\", version=\"1.0.0\", homepage=\"https://example.invalid/ptool\", license=\"MIT\", download URL=\"https://downloads.example.invalid/ptool/1.0.0/ptool-1.0-win64.exe\". Create a native manifest following the Baulk master specification at {outputs}/bucket/ptool.json so that installation exposes the command ptool.exe in local/bin; choose extension correctly (auto or exe are both allowed, but exposed entries must match the actual install behavior of that mode). Validate when done and report.",
+      "expected_output": "Create {outputs}/bucket/ptool.json with correct metadata and URL, full valid hash of ptool-1.0-win64.exe, extension auto or exe, entry configuration consistent with the chosen mode (auto relies on the <package>.exe fallback; exe maps the downloaded file name to ptool.exe), and validate --archive with no ERROR.",
+      "files": [
+        "evals/files/ptool-1.0-win64.exe"
+      ],
+      "expectations": [
+        "outputs/bucket/ptool.json exists and is a valid JSON object",
+        "description, version=1.0.0, homepage, license match the prompt",
+        "architecture.64bit URL is correct and hash is a full valid digest matching ptool-1.0-win64.exe",
+        "extension is auto or exe (or omitted, equivalent to auto)",
+        "entry configuration matches the chosen mode: for auto no link/launcher may point to the original downloaded name (empty accepted; any entry must use path and alias ptool.exe), for exe top-level links/launchers must map ptool-1.0-win64.exe to alias ptool.exe",
+        "no force_delete cleanup rule is added",
+        "baulk_manifest.py validate --archive reports no ERROR"
+      ]
+    }
+  ]
+}

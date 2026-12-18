@@ -1,0 +1,31 @@
+{
+    "package": "ascend",
+    "description": "Ascend CLI is a deterministic deployment helper.",
+    "version": "0.9.0",
+    "homepage": "https://example.invalid/ascend",
+    "license": "Apache-2.0",
+    "notes": "Ascend stores its cache under the package VFS and can clean it during forced uninstall.",
+    "hash_requirement": "Use SHA-256 for 64bit and BLAKE3 for arm64.",
+    "assets": {
+        "64bit": {
+            "file": "ascend-0.9.0-win64.zip",
+            "url": "https://downloads.example.invalid/ascend/0.9.0/ascend-0.9.0-win64.zip"
+        },
+        "arm64": {
+            "file": "ascend-0.9.0-win-arm64.zip",
+            "url": "https://downloads.example.invalid/ascend/0.9.0/ascend-0.9.0-win-arm64.zip"
+        }
+    },
+    "venv": {
+        "category": "ascend",
+        "path": [
+            "${BAULK_PKGROOT}\\bin"
+        ],
+        "env": [
+            "ASCEND_CACHE=${BAULK_VFS}\\.ascend"
+        ]
+    },
+    "force_delete": [
+        "${BAULK_VFS}\\.ascend"
+    ]
+}

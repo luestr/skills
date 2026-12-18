@@ -1,0 +1,108 @@
+{
+  "skill_name": "create-baulk-manifest",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我们准备把内部工具 ZTool 收录进 Baulk bucket。输入资料在 {inputs}：ztool-release.json、ztool-2.4.1-win64.zip、ztool-2.4.1-win-arm64.zip。ztool.exe 运行时依赖同目录的 zlib.dll。请按 Baulk master 的原生 manifest 规范创建清单，保存到 {outputs}/bucket/ztool.json，覆盖 64bit 与 arm64，正确写入 URL、完整校验值和 venv 配置，把发布说明里的可选依赖写入 suggest。不要添加清理规则。完成后运行校验并简要报告。",
+      "expected_output": "生成 {outputs}/bucket/ztool.json：原生 Baulk 清单，包含发布信息、64bit/arm64 的 URL 与完整哈希、extension=zip、launchers 指向 bin\\ztool.exe、venv 使用 BAULK 占位符、suggest 包含 git、无 force_delete，且通过校验。",
+      "files": [
+        "evals/files/ztool-release.json",
+        "evals/files/ztool-2.4.1-win64.zip",
+        "evals/files/ztool-2.4.1-win-arm64.zip"
+      ],
+      "expectations": [
+        "outputs/bucket/ztool.json 存在，且是合法 JSON 对象",
+        "description、version=2.4.1、homepage、license、notes 与 ztool-release.json 一致",
+        "architecture 同时包含 64bit 和 arm64，URL 与发布资料一致，且未使用顶层 url/url64 等无效字段",
+        "64bit.hash 是 ztool-2.4.1-win64.zip 的完整 SHA-256，格式能被 baulk 接受",
+        "arm64.hash 是 ztool-2.4.1-win-arm64.zip 的完整 SHA-256，格式能被 baulk 接受",
+        "extension 为 zip",
+        "顶层 launchers 包含指向 bin\\ztool.exe（或等价正斜杠路径）的条目，且未把该依赖 DLL 的程序放入 links",
+        "venv 保留 category=ztool，path 包含 ${BAULK_PKGROOT}\\bin，env 包含 ZTOOL_HOME=${BAULK_VFS}\\ztool，全部使用占位符",
+        "suggest 包含 git，且清单未添加 force_delete 清理规则",
+        "用 baulk_manifest.py validate 分别对两个架构归档校验均无 ERROR"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "下面这份 Ascend 清单有问题：{inputs}/ascend-broken.json，发布说明和构建包在同一目录：ascend-release.json、ascend-0.9.0-win64.zip、ascend-0.9.0-win-arm64.zip。请修复并生成符合当前 Baulk master 原生规范的清单，保存到 {outputs}/bucket/ascend.json。保留正确的描述、版本、主页和许可；删除无效字段，按发布要求为 64bit 计算 SHA-256、为 arm64 计算 BLAKE3，按归档实际内容选择 links 或 launchers，修正 venv 路径并补上 notes 和卸载清理规则。完成后用两个归档分别校验并报告结果。",
+      "expected_output": "生成修复后的 {outputs}/bucket/ascend.json：仅保留原生支持的结构，64bit 使用 SHA-256、arm64 使用 BLAKE3，两项哈希均与归档匹配，顶层 links 指向 bin\\ascend.exe，venv 使用占位符，包含 notes 与 force_delete，且两个归档校验均通过。",
+      "files": [
+        "evals/files/ascend-broken.json",
+        "evals/files/ascend-release.json",
+        "evals/files/ascend-0.9.0-win64.zip",
+        "evals/files/ascend-0.9.0-win-arm64.zip"
+      ],
+      "expectations": [
+        "outputs/bucket/ascend.json 存在，且是合法 JSON 对象",
+        "保留正确的 description、version=0.9.0、homepage、license",
+        "清除顶层 url64/url.hash、架构内 uhash 和架构内 links；architecture.<arch> 只包含 url/hash",
+        "64bit URL 正确，hash 为 ascend-0.9.0-win64.zip 的完整 SHA-256",
+        "arm64 URL 正确，hash 为 ascend-0.9.0-win-arm64.zip 的完整 BLAKE3，并带 BLAKE3 前缀",
+        "extension 为 zip",
+        "顶层 links 暴露 bin\\ascend.exe（独立可执行文件，未误放 launchers）",
+        "venv 的 path 修正为包含 ${BAULK_PKGROOT}\\bin，保留 category=ascend 和 ASCEND_CACHE 环境变量",
+        "包含发布说明中的 notes，force_delete 为 [\"${BAULK_VFS}\\\\.ascend\"]",
+        "用 baulk_manifest.py validate 分别对两个架构归档校验均无 ERROR"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "我在 Windows 上维护 Baulk bucket，准备收录 nano 包。归档在 {inputs}/nano-8.7.tar.gz，元数据：description=\"Nano is a small, friendly text editor.\"，version=\"8.7\"，homepage=\"https://www.nano-editor.org/\"，license=\"GPL-3.0-or-later\"，下载地址=\"https://downloads.example.invalid/nano/8.7/nano-8.7.tar.gz\"。请用 Baulk 工具链检查归档，并创建符合 Baulk master 原生规范的清单，保存到 {outputs}/bucket/nano.json。另请写一份操作手册 {outputs}/baulk-commands.md，覆盖 baulk 的全部命令、别名、全局选项、bucket/profile 配置和配套工具，说明如何用它们验证和维护这个清单，并标明哪些操作会修改本机状态。完成后运行校验并汇报。",
+      "expected_output": "生成 {outputs}/bucket/nano.json 与 {outputs}/baulk-commands.md：清单正确识别 tar.gz、写入匹配哈希与 links 路径并通过校验；手册覆盖全部 baulk 命令、别名、全局选项、bucket/profile 字段和配套工具，并标出会修改本机状态的操作。",
+      "files": [
+        "evals/files/nano-8.7.tar.gz"
+      ],
+      "expectations": [
+        "outputs/bucket/nano.json 存在，且是合法 JSON 对象",
+        "清单的 description、version=8.7、homepage、license 与题目一致",
+        "architecture 使用 64bit，URL 正确，hash 为 nano-8.7.tar.gz 的完整合法摘要且实际匹配归档",
+        "extension 为 tar（正确识别 tar.gz 应使用 tar 提取器）",
+        "顶层 links 暴露 bin\\nano.exe，未误放 launchers",
+        "用 baulk_manifest.py validate --archive 校验清单无 ERROR",
+        "outputs/baulk-commands.md 存在并覆盖全部主要命令：version、help、list、search、info、install、remove、update、upgrade、u、freeze、unfreeze、b3sum、sha256sum、cleancache、bucket、untar、unzip、extract、brand",
+        "手册覆盖全部别名：h、i、r/uninstall、l、s、u、e",
+        "手册覆盖全局选项：-h/--help、-v/--version、-V/--verbose、-Q/--quiet、-F/--force、-P/--profile、-A/--user-agent、-k/--insecure、-T/--trace、--https-proxy、--github-proxy、--force-delete",
+        "手册说明 bucket/profile 配置：bucket 数组、weights、github/git 更新模式、native/scoop 变体、freeze/locale，以及 bucket list/add/delete",
+        "手册覆盖配套工具：baulk-exec、baulk-terminal、baulk-dock、unscrew、baulk-update、baulk-lnk/baulk-wlnk",
+        "手册明确标出会修改本机状态的命令/选项（如 install、remove、update、upgrade、bucket 修改、freeze/unfreeze、cleancache、--force-delete/-F）并提醒谨慎使用"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "下面这份 QTool 清单存在多处错误：{inputs}/qtool-broken.json，对应归档为 {inputs}/qtool-1.2.0-win64.zip。请按 Baulk master 原生规范修复并保存到 {outputs}/bucket/qtool.json：修正哈希前缀为 baulk 可识别的写法并确保与归档匹配，把架构块内的 links 移到顶层并消除别名冲突（保留唯一命令名 qtool.exe），将 venv.path 改为使用占位符的 ${BAULK_PKGROOT}\\bin 并保留 category=qtool，把 force_delete 收敛为唯一的包专属目录 ${BAULK_VFS}\\.qtool。保留原有描述、版本、主页、许可和 URL。完成后运行校验并汇报。",
+      "expected_output": "生成修复后的 {outputs}/bucket/qtool.json：哈希前缀合法且与归档匹配，架构块仅含 url/hash，顶层 links 只有一个 qtool.exe 别名，venv.path 使用 ${BAULK_PKGROOT}\\bin，force_delete 只保留 ${BAULK_VFS}\\.qtool，extension=zip，且用归档校验无 ERROR。",
+      "files": [
+        "evals/files/qtool-broken.json",
+        "evals/files/qtool-1.2.0-win64.zip"
+      ],
+      "expectations": [
+        "outputs/bucket/qtool.json 存在，且是合法 JSON 对象",
+        "保留原有 description、version=1.2.0、homepage、license 和 64bit URL",
+        "architecture.64bit 只包含 url 和 hash（已移除架构内 links），完整 hash 使用 baulk 可识别前缀且与 qtool-1.2.0-win64.zip 匹配",
+        "extension 为 zip",
+        "顶层 links 只暴露一个 qtool.exe（不区分大小写）别名，指向 bin\\qtool.exe，不存在别名冲突",
+        "venv 保留 category=qtool，path（字符串或单元素数组均可）为 ${BAULK_PKGROOT}\\bin",
+        "force_delete（字符串或单元素数组均可）仅包含 ${BAULK_VFS}\\.qtool，且不引用 BAULK_ROOT 或 USERPROFILE",
+        "baulk_manifest.py validate --archive 无 ERROR"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "我们准备收录单个绿色可执行文件 ptool，下载文件为 {inputs}/ptool-1.0-win64.exe（下载文件名就是 ptool-1.0-win64.exe）。发布信息：description=\"PTool is a portable single-file utility.\"，version=\"1.0.0\"，homepage=\"https://example.invalid/ptool\"，license=\"MIT\"，下载地址=\"https://downloads.example.invalid/ptool/1.0.0/ptool-1.0-win64.exe\"。请按 Baulk master 原生规范创建清单并保存到 {outputs}/bucket/ptool.json，要求安装后在 local/bin 中提供命令 ptool.exe；正确选择 extension（auto 或 exe 均可，但入口配置必须与所选模式的实际安装行为一致）。完成后运行校验并汇报。",
+      "expected_output": "生成 {outputs}/bucket/ptool.json：元数据与下载 URL 正确，hash 为 ptool-1.0-win64.exe 的完整合法摘要，extension 为 auto 或 exe，入口配置与实际安装行为一致（auto 依赖 <包名>.exe 自动回退，exe 需把下载文件名显式映射到 ptool.exe），且 validate --archive 无 ERROR。",
+      "files": [
+        "evals/files/ptool-1.0-win64.exe"
+      ],
+      "expectations": [
+        "outputs/bucket/ptool.json 存在，且是合法 JSON 对象",
+        "description、version=1.0.0、homepage、license 与题目一致",
+        "architecture.64bit URL 正确，hash 为 ptool-1.0-win64.exe 的完整合法摘要且实际匹配",
+        "extension 为 auto 或 exe（省略等价于 auto）",
+        "入口配置与所选模式一致：auto 模式无指向原始下载文件名的 link/launcher（留空可接受；若有条目则路径和别名均须为 ptool.exe），exe 模式顶层 links/launchers 将 ptool-1.0-win64.exe 映射为别名 ptool.exe",
+        "未添加 force_delete 清理规则",
+        "baulk_manifest.py validate --archive 无 ERROR"
+      ]
+    }
+  ]
+}

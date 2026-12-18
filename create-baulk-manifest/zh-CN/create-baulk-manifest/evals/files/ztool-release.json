@@ -1,0 +1,30 @@
+{
+    "package": "ztool",
+    "description": "ZTool is a small diagnostic utility for Windows.",
+    "version": "2.4.1",
+    "homepage": "https://example.invalid/ztool",
+    "license": "MIT",
+    "notes": "ZTool stores optional state under its package VFS.",
+    "suggest": [
+        "git"
+    ],
+    "assets": {
+        "64bit": {
+            "file": "ztool-2.4.1-win64.zip",
+            "url": "https://downloads.example.invalid/ztool/2.4.1/ztool-2.4.1-win64.zip"
+        },
+        "arm64": {
+            "file": "ztool-2.4.1-win-arm64.zip",
+            "url": "https://downloads.example.invalid/ztool/2.4.1/ztool-2.4.1-win-arm64.zip"
+        }
+    },
+    "venv": {
+        "category": "ztool",
+        "path": [
+            "${BAULK_PKGROOT}\\bin"
+        ],
+        "env": [
+            "ZTOOL_HOME=${BAULK_VFS}\\ztool"
+        ]
+    }
+}

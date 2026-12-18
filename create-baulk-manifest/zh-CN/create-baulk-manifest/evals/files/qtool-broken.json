@@ -1,0 +1,30 @@
+{
+    "description": "QTool is a quick inspection helper.",
+    "version": "1.2.0",
+    "homepage": "https://example.invalid/qtool",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://downloads.example.invalid/qtool/1.2.0/qtool-1.2.0-win64.zip",
+            "hash": "SHA-256:7e4d59e43bd202567224bad6b3b67a9cc0ff316567f17af5a99efc3a5a2b9f94",
+            "links": [
+                "bin/qtool.exe"
+            ]
+        }
+    },
+    "extension": "zip",
+    "links": [
+        "bin/qtool.exe@qtool.exe",
+        "bin/qtool.exe@QTOOL.EXE"
+    ],
+    "venv": {
+        "category": "qtool",
+        "path": [
+            "bin"
+        ]
+    },
+    "force_delete": [
+        "${BAULK_ROOT}",
+        "${USERPROFILE}\\qtool"
+    ]
+}
